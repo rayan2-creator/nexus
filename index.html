@@ -4,15 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nexus — Programma's maken</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=7854">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <noscript>Je browser moet JavaScript toestaan om Nexus te gebruiken.</noscript>
+  <script>
+    window.nexusFallbackInit = function () {
+      function showView(viewName) {
+        document.querySelectorAll('.view').forEach(function (view) { view.classList.remove('active'); });
+        var target = document.getElementById(viewName + '-view');
+        if (target) target.classList.add('active');
+        window.scrollTo(0, 0);
+      }
+      function showAuthTab(tabName) {
+        document.querySelectorAll('[data-auth-tab]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.dataset.authTab === tabName);
+        });
+        document.getElementById('login-form').classList.toggle('hidden', tabName !== 'login');
+        document.getElementById('signup-form').classList.toggle('hidden', tabName !== 'signup');
+      }
+      document.querySelectorAll('[data-view]').forEach(function (button) {
+        button.addEventListener('click', function () { showView(button.dataset.view); });
+      });
+      document.querySelectorAll('[data-auth-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () { showAuthTab(tab.dataset.authTab); });
+      });
+    };
+  </script>
 </head>
 <body>
   <nav class="nav">
-    <button class="brand" data-view="home" aria-label="Nexus startpagina">
-      <span class="brand-mark">N</span><span>Nexus</span>
-    </button>
+    <button class="brand" data-view="home" aria-label="Nexus startpagina"><span class="brand-mark">N</span><span>Nexus</span></button>
     <div class="nav-actions">
       <button class="nav-link" data-view="create">Programma maken</button>
       <button class="nav-link hidden" id="admin-nav" data-view="admin">Beheer</button>
@@ -20,7 +40,6 @@
       <button class="nav-link" id="login-nav" data-view="auth">Inloggen</button>
     </div>
   </nav>
-
   <main>
     <section id="home-view" class="view active">
       <div class="hero">
@@ -29,11 +48,8 @@
         <p class="hero-text">Log in om een programma toe te voegen of bekijk wat andere makers hebben gemaakt.</p>
         <button class="primary" data-view="auth" id="hero-action">Inloggen om te beginnen</button>
       </div>
-      <div class="stats">
-        <article><strong id="program-count">0</strong><span>Programma's</span></article>
-      </div>
+      <div class="stats"><article><strong id="program-count">0</strong><span>Programma's</span></article></div>
     </section>
-
     <section id="auth-view" class="view">
       <div class="auth-card card">
         <div class="tabs">
@@ -53,7 +69,6 @@
         </form>
       </div>
     </section>
-
     <section id="create-view" class="view">
       <div class="page-heading"><div><p class="eyebrow">Nieuw project</p><h1>Programma maken</h1></div></div>
       <form id="program-form" class="card form-grid">
@@ -64,26 +79,19 @@
         <button class="primary wide" type="submit">Programma toevoegen</button>
       </form>
     </section>
-
     <section id="program-list-view" class="view">
       <div class="page-heading"><div><p class="eyebrow">Community</p><h1>Gemaakte programma's</h1></div></div>
       <div id="program-list" class="list"></div>
     </section>
-
     <section id="admin-view" class="view">
-      <div class="page-heading">
-        <div><p class="eyebrow">Alleen voor beheerders</p><h1>Nexus beheer</h1></div>
-      </div>
-      <div class="tabs">
-        <button class="tab active" data-admin-tab="programs">Programma's</button>
-        <button class="tab" data-admin-tab="users">Gebruikers</button>
-      </div>
+      <div class="page-heading"><div><p class="eyebrow">Alleen voor beheerders</p><h1>Nexus beheer</h1></div></div>
+      <div class="tabs"><button class="tab active" data-admin-tab="programs">Programma's</button><button class="tab" data-admin-tab="users">Gebruikers</button></div>
       <div id="admin-programs" class="tab-panel active"><div id="admin-program-list" class="list"></div></div>
       <div id="admin-users" class="tab-panel"><div id="admin-user-list" class="list"></div></div>
     </section>
   </main>
-
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=20251208"></script>
+  <script src="app.js?v=7854"></script>
+  <script>window.nexusFallbackInit && window.nexusFallbackInit();</script>
 </body>
 </html>
