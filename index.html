@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus — Programma's maken</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="nav">
+    <button class="brand" data-view="home" aria-label="Nexus startpagina">
+      <span class="brand-mark">N</span>
+      <span>Nexus</span>
+    </button>
+    <div class="nav-actions">
+      <button class="nav-link" data-view="create">Programma maken</button>
+      <button class="nav-link" data-view="admin">Beheer</button>
+    </div>
+  </nav>
+
+  <main>
+    <section id="home-view" class="view active">
+      <div class="hero">
+        <p class="eyebrow">Bouw. Deel. Verbeter.</p>
+        <h1>Maak eenvoudig een programma voor iemand anders.</h1>
+        <p class="hero-text">Beschrijf wat je wilt maken en houd overzicht over alle projecten in Nexus.</p>
+        <button class="primary" data-view="create">Nieuw programma</button>
+      </div>
+      <div class="stats">
+        <article><strong id="program-count">0</strong><span>Programma's</span></article>
+        <article><strong id="user-count">0</strong><span>Gebruikers</span></article>
+        <article><strong id="message-count">0</strong><span>Meldingen</span></article>
+      </div>
+    </section>
+
+    <section id="create-view" class="view">
+      <div class="page-heading">
+        <div><p class="eyebrow">Nieuw project</p><h1>Programma maken</h1></div>
+      </div>
+      <form id="program-form" class="card form-grid">
+        <label>Programmanaam<input id="program-name" required maxlength="50" placeholder="Bijvoorbeeld: Welkom quiz"></label>
+        <label>Maker<input id="creator-name" required maxlength="30" placeholder="Jouw naam"></label>
+        <label>Type<select id="program-type"><option>Quiz</option><option>Rekenmachine</option><option>Mini-game</option><option>Tool</option><option>Website</option></select></label>
+        <label class="wide">Beschrijving<textarea id="program-description" required maxlength="300" placeholder="Wat doet dit programma?"></textarea></label>
+        <button class="primary wide" type="submit">Programma toevoegen</button>
+      </form>
+    </section>
+
+    <section id="admin-view" class="view">
+      <div class="page-heading">
+        <div><p class="eyebrow">Beheerdersgebied</p><h1>Nexus overzicht</h1></div>
+        <button class="secondary" id="reset-demo">Demo resetten</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="programs">Programma's</button>
+        <button class="tab" data-tab="users">Gebruikers</button>
+        <button class="tab" data-tab="messages">Meldingen</button>
+      </div>
+
+      <div id="programs-panel" class="tab-panel active">
+        <div id="program-list" class="list"></div>
+      </div>
+      <div id="users-panel" class="tab-panel">
+        <div id="user-list" class="list"></div>
+      </div>
+      <div id="messages-panel" class="tab-panel">
+        <div id="message-list" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="message-dialog">
+    <form id="message-form" class="dialog-card">
+      <h2>Melding sturen</h2>
+      <p id="message-recipient"></p>
+      <input type="hidden" id="message-user">
+      <label>Bericht<textarea id="message-text" required maxlength="300" placeholder="Typ je melding..."></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="close-dialog">Annuleren</button>
+        <button type="submit" class="primary">Verzenden</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
