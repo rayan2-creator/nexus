@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://odebwhlaljpmdzdzpbmt.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_L1k9lVZQ_gr7-EUlrnJLIA_pTOpiwAl';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let supabase = null;
 let session = null;
 let profile = null;
 let programs = [];
@@ -14,15 +14,14 @@ function escapeHtml(value) {
 
 function toast(text) {
   const element = document.getElementById('toast');
+  if (!element) return;
   element.textContent = text;
   element.classList.add('show');
   setTimeout(() => element.classList.remove('show'), 2200);
 }
 
 function showView(viewName) {
-  if (['create', 'admin'].includes(viewName) && !session) {
-    viewName = 'auth';
-  }
+  if (['create', 'admin'].includes(viewName) && !session) viewName = 'auth';
   if (viewName === 'admin' && profile?.role !== 'admin') {
     toast('Alleen beheerders kunnen dit openen');
     viewName = 'home';
@@ -44,8 +43,26 @@ function showAdminTab(tabName) {
   document.getElementById('admin-users').classList.toggle('active', tabName === 'users');
 }
 
+async function loadSupabase() {
+  if (!window.supabase) {
+    await new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/@supabase/supabase-js@2';
+      script.onload = resolve;
+      script.onerror = resolve;
+      document.head.appendChild(script);
+    });
+  }
+  if (!window.supabase?.createClient) {
+    toast('Nexus kan de loginbibliotheek niet laden. Controleer je internetverbinding en blokkeer geen scripts.');
+    return false;
+  }
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  return true;
+}
+
 async function loadProfile() {
-  if (!session) {
+  if (!session || !supabase) {
     profile = null;
     return;
   }
@@ -64,7 +81,7 @@ function updateNavigation() {
 }
 
 async function loadPrograms() {
-  if (!session) {
+  if (!session || !supabase) {
     programs = [];
   } else {
     const { data, error } = await supabase.from('programs').select('*').order('created_at', { ascending: false });
@@ -90,6 +107,7 @@ function renderPrograms() {
 }
 
 async function renderAdmin() {
+  if (!supabase) return;
   const { data: adminPrograms } = await supabase.from('programs').select('*').order('created_at', { ascending: false });
   document.getElementById('admin-program-list').innerHTML = (adminPrograms || []).map(program => `
     <article class="list-item"><div><h3>${escapeHtml(program.name)}<span class="badge">${escapeHtml(program.type)}</span></h3><p>door ${escapeHtml(program.creator)}</p></div>
@@ -101,6 +119,7 @@ async function renderAdmin() {
 }
 
 async function refreshUser() {
+  if (!supabase) return;
   const { data } = await supabase.auth.getSession();
   session = data.session;
   await loadProfile();
@@ -108,21 +127,14 @@ async function refreshUser() {
   await loadPrograms();
 }
 
-document.querySelectorAll('[data-view]').forEach(button => {
-  button.addEventListener('click', () => showView(button.dataset.view));
-});
-
-document.querySelectorAll('[data-auth-tab]').forEach(tab => {
-  tab.addEventListener('click', () => showAuthTab(tab.dataset.authTab));
-});
-
-document.querySelectorAll('[data-admin-tab]').forEach(tab => {
-  tab.addEventListener('click', () => showAdminTab(tab.dataset.adminTab));
-});
+// Navigation and tabs are installed independently so they work even before login setup finishes.
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+document.querySelectorAll('[data-auth-tab]').forEach(tab => tab.addEventListener('click', () => showAuthTab(tab.dataset.authTab)));
+document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.addEventListener('click', () => showAdminTab(tab.dataset.adminTab)));
 
 document.getElementById('login-form').addEventListener('submit', async event => {
-  event.preventEvent?.();
   event.preventDefault();
+  if (!supabase) return toast('Loginbibliotheek wordt geladen. Probeer het na enkele seconden opnieuw.');
   const { error } = await supabase.auth.signInWithPassword({
     email: document.getElementById('login-email').value.trim(),
     password: document.getElementById('login-password').value
@@ -130,11 +142,12 @@ document.getElementById('login-form').addEventListener('submit', async event => 
   if (error) return toast(error.message);
   await refreshUser();
   toast('Je bent ingelogd');
-  showView('program-list');
+  showView('create');
 });
 
 document.getElementById('signup-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!supabase) return toast('Loginbibliotheek wordt geladen. Probeer het na enkele seconden opnieuw.');
   const name = document.getElementById('signup-name').value.trim();
   const { error } = await supabase.auth.signUp({
     email: document.getElementById('signup-email').value.trim(),
@@ -146,7 +159,8 @@ document.getElementById('signup-form').addEventListener('submit', async event =>
   showAuthTab('login');
 });
 
-document.getElementById('logout-button').addEventListener('click', async () => {
+document.getElementByById?.('logout-button')?.addEventListener('click', async () => {
+  if (!supabase) return;
   await supabase.auth.signOut();
   session = null;
   profile = null;
@@ -159,7 +173,7 @@ document.getElementById('logout-button').addEventListener('click', async () => {
 document.getElementById('program-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!session) return showView('auth');
-
+  if (!supabase) return toast('Loginbibliotheek niet beschikbaar');
   const name = document.getElementById('creator-name').value.trim();
   const program = {
     name: document.getElementById('program-name').value.trim(),
@@ -170,7 +184,6 @@ document.getElementById('program-form').addEventListener('submit', async event =
   };
   const { error } = await supabase.from('programs').insert(program);
   if (error) return toast(error.message);
-
   await supabase.from('profiles').update({ name }).eq('id', session.user.id);
   event.target.reset();
   await loadPrograms();
@@ -188,8 +201,9 @@ document.addEventListener('click', async event => {
   toast('Programma verwijderd');
 });
 
-supabase.auth.onAuthStateChange(async () => {
+(async () => {
+  const ready = await loadSupabase();
+  if (!ready) return;
+  supabase.auth.onAuthStateChange(async () => refreshUser());
   await refreshUser();
-});
-
-refreshUser();
+})();
