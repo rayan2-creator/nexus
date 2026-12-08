@@ -28,7 +28,7 @@ function showView(viewName) {
   }
   document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
   document.getElementById(`${viewName}-view`)?.classList.add('active');
-  window.scrollTo({ top: 0, behavior: 'smooth');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function showAuthTab(tabName) {
@@ -112,7 +112,6 @@ async function renderAdmin() {
   document.getElementById('admin-program-list').innerHTML = (adminPrograms || []).map(program => `
     <article class="list-item"><div><h3>${escapeHtml(program.name)}<span class="badge">${escapeHtml(program.type)}</span></h3><p>door ${escapeHtml(program.creator)}</p></div>
     <button class="action danger" data-delete-program="${program.id}">Verwijderen</button></article>`).join('') || '<div class="list-item"><p>Geen programma’s.</p></div>';
-
   const { data: users } = await supabase.from('profiles').select('id, name, role, created_at').order('created_at', { ascending: false });
   document.getElementById('admin-user-list').innerHTML = (users || []).map(user => `
     <article class="list-item"><div><h3>${escapeHtml(user.name || 'Gebruiker')}<span class="badge">${escapeHtml(user.role)}</span></h3></div></article>`).join('') || '<div class="list-item"><p>Geen gebruikers.</p></div>';
@@ -127,14 +126,13 @@ async function refreshUser() {
   await loadPrograms();
 }
 
-// Navigation and tabs are installed independently so they work even before login setup finishes.
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
 document.querySelectorAll('[data-auth-tab]').forEach(tab => tab.addEventListener('click', () => showAuthTab(tab.dataset.authTab)));
 document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.addEventListener('click', () => showAdminTab(tab.dataset.adminTab)));
 
 document.getElementById('login-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!supabase) return toast('Loginbibliotheek wordt geladen. Probeer het na enkele seconden opnieuw.');
+  if (!supabase) return toast('Login is nog niet klaar met laden. Vernieuw de pagina en probeer opnieuw.');
   const { error } = await supabase.auth.signInWithPassword({
     email: document.getElementById('login-email').value.trim(),
     password: document.getElementById('login-password').value
@@ -147,7 +145,7 @@ document.getElementById('login-form').addEventListener('submit', async event => 
 
 document.getElementById('signup-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!supabase) return toast('Loginbibliotheek wordt geladen. Probeer het na enkele seconden opnieuw.');
+  if (!supabase) return toast('Login is nog niet klaar met laden. Vernieuw de pagina en probeer opnieuw.');
   const name = document.getElementById('signup-name').value.trim();
   const { error } = await supabase.auth.signUp({
     email: document.getElementById('signup-email').value.trim(),
@@ -159,7 +157,7 @@ document.getElementById('signup-form').addEventListener('submit', async event =>
   showAuthTab('login');
 });
 
-document.getElementByById?.('logout-button')?.addEventListener('click', async () => {
+document.getElementById('logout-button').addEventListener('click', async () => {
   if (!supabase) return;
   await supabase.auth.signOut();
   session = null;
@@ -202,8 +200,10 @@ document.addEventListener('click', async event => {
 });
 
 (async () => {
-  const ready = await loadSupabase();
-  if (!ready) return;
-  supabase.auth.onAuthStateChange(async () => refreshUser());
+  if (!(await loadSupabase())) return;
+  supabase.auth.onAuthStateChange(() => {
+    // De auth callback wordt apart ingepland om deadlocks met Supabase te vermijden.
+    setTimeout(() => refreshUser(), 0);
+  });
   await refreshUser();
 })();
