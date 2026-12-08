@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://odebwhlaljpmdzdzpbmt.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_L1k9lVZQ_gr7-EUlrnJLIA_pTOpiwAl';
 
-let supabase = null;
+let nexusSupabase = null;
 let session = null;
 let profile = null;
 let programs = [];
@@ -43,30 +43,12 @@ function showAdminTab(tabName) {
   document.getElementById('admin-users').classList.toggle('active', tabName === 'users');
 }
 
-async function loadSupabase() {
-  if (!window.supabase) {
-    await new Promise(resolve => {
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/@supabase/supabase-js@2';
-      script.onload = resolve;
-      script.onerror = resolve;
-      document.head.appendChild(script);
-    });
-  }
-  if (!window.supabase?.createClient) {
-    toast('Nexus kan de loginbibliotheek niet laden. Controleer je internetverbinding en blokkeer geen scripts.');
-    return false;
-  }
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-  return true;
-}
-
 async function loadProfile() {
-  if (!session || !supabase) {
+  if (!session || !nexusSupabase) {
     profile = null;
     return;
   }
-  const { data, error } = await supabase.from('profiles').select('name, role').eq('id', session.user.id).maybeSingle();
+  const { data, error } = await nexusSupabase.from('profiles').select('name, role').eq('id', session.user.id).maybeSingle();
   if (error) console.error(error);
   profile = data;
 }
@@ -81,59 +63,41 @@ function updateNavigation() {
 }
 
 async function loadPrograms() {
-  if (!session || !supabase) {
+  if (!session || !nexusSupabase) {
     programs = [];
   } else {
-    const { data, error } = await supabase.from('programs').select('*').order('created_at', { ascending: false });
+    const { data, error } = await nexusSupabase.from('programs').select('*').order('created_at', { ascending: false });
     if (error) console.error(error);
     programs = data || [];
   }
   document.getElementById('program-count').textContent = programs.length;
-  renderPrograms();
-  if (profile?.role === 'admin') await renderAdmin();
-}
-
-function renderPrograms() {
-  const list = document.getElementById('program-list');
-  if (!list) return;
-  if (!programs.length) {
-    list.innerHTML = '<div class="list-item"><p>Nog geen programma’s gemaakt.</p></div>';
-    return;
-  }
-  list.innerHTML = programs.map(program => `
-    <article class="list-item">
-      <div><h3>${escapeHtml(program.name)}<span class="badge">${escapeHtml(program.type)}</span></h3><p>door ${escapeHtml(program.creator)} · ${escapeHtml(program.description)}</p></div>
-    </article>`).join('');
-}
-
-async function renderAdmin() {
-  if (!supabase) return;
-  const { data: adminPrograms } = await supabase.from('programs').select('*').order('created_at', { ascending: false });
-  document.getElementById('admin-program-list').innerHTML = (adminPrograms || []).map(program => `
-    <article class="list-item"><div><h3>${escapeHtml(program.name)}<span class="badge">${escapeHtml(program.type)}</span></h3><p>door ${escapeHtml(program.creator)}</p></div>
-    <button class="action danger" data-delete-program="${program.id}">Verwijderen</button></article>`).join('') || '<div class="list-item"><p>Geen programma’s.</p></div>';
-  const { data: users } = await supabase.from('profiles').select('id, name, role, created_at').order('created_at', { ascending: false });
-  document.getElementById('admin-user-list').innerHTML = (users || []).map(user => `
-    <article class="list-item"><div><h3>${escapeHtml(user.name || 'Gebruiker')}<span class="badge">${escapeHtml(user.role)}</span></h3></div></article>`).join('') || '<div class="list-item"><p>Geen gebruikers.</p></div>';
 }
 
 async function refreshUser() {
-  if (!supabase) return;
-  const { data } = await supabase.auth.getSession();
+  if (!nexusSupabase) return;
+  const { data } = await nexusSupabase.auth.getSession();
   session = data.session;
   await loadProfile();
   updateNavigation();
   await loadPrograms();
 }
 
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
-document.querySelectorAll('[data-auth-tab]').forEach(tab => tab.addEventListener('click', () => showAuthTab(tab.dataset.authTab)));
-document.querySelectorAll('[data-admin-tab]').forEach(tab => tab.addEventListener('click', () => showAdminTab(tab.dataset.adminTab)));
+document.querySelectorAll('[data-view]').forEach(button => {
+  button.addEventListener('click', () => showView(button.dataset.view));
+});
+
+document.querySelectorAll('[data-auth-tab]').forEach(tab => {
+  tab.addEventListener('click', () => showAuthTab(tab.dataset.authTab));
+});
+
+document.querySelectorAll('[data-admin-tab]').forEach(tab => {
+  tab.addEventListener('click', () => showAdminTab(tab.dataset.adminTab));
+});
 
 document.getElementById('login-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!supabase) return toast('Login is nog niet klaar met laden. Vernieuw de pagina en probeer opnieuw.');
-  const { error } = await supabase.auth.signInWithPassword({
+  if (!nexusSupabase) return toast('Nexus wordt nog geladen. Probeer het zo meteen opnieuw.');
+  const { error } = await nexusSupabase.auth.signInWithPassword({
     email: document.getElementById('login-email').value.trim(),
     password: document.getElementById('login-password').value
   });
@@ -145,21 +109,21 @@ document.getElementById('login-form').addEventListener('submit', async event => 
 
 document.getElementById('signup-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!supabase) return toast('Login is nog niet klaar met laden. Vernieuw de pagina en probeer opnieuw.');
+  if (!nexusSupabase) return toast('Nexus wordt nog geladen. Probeer het zo meteen opnieuw.');
   const name = document.getElementById('signup-name').value.trim();
-  const { error } = await supabase.auth.signUp({
+  const { error } = await nexusSupabase.auth.signUp({
     email: document.getElementById('signup-email').value.trim(),
     password: document.getElementById('signup-password').value,
     options: { data: { name } }
   });
   if (error) return toast(error.message);
-  toast('Account aangemaakt. Controleer eventueel je e-mail en log daarna in.');
+  toast('Account aangemaakt. Controleer je e-mail en log daarna in.');
   showAuthTab('login');
 });
 
 document.getElementById('logout-button').addEventListener('click', async () => {
-  if (!supabase) return;
-  await supabase.auth.signOut();
+  if (!nexusSupabase) return;
+  await nexusSupabase.auth.signOut();
   session = null;
   profile = null;
   updateNavigation();
@@ -171,7 +135,7 @@ document.getElementById('logout-button').addEventListener('click', async () => {
 document.getElementById('program-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!session) return showView('auth');
-  if (!supabase) return toast('Loginbibliotheek niet beschikbaar');
+  if (!nexusSupabase) return toast('Loginbibliotheek niet beschikbaar');
   const name = document.getElementById('creator-name').value.trim();
   const program = {
     name: document.getElementById('program-name').value.trim(),
@@ -180,30 +144,19 @@ document.getElementById('program-form').addEventListener('submit', async event =
     description: document.getElementById('program-description').value.trim(),
     created_by: session.user.id
   };
-  const { error } = await supabase.from('programs').insert(program);
+  const { error } = await nexusSupabase.from('programs').insert(program);
   if (error) return toast(error.message);
-  await supabase.from('profiles').update({ name }).eq('id', session.user.id);
+  await nexusSupabase.from('profiles').update({ name }).eq('id', session.user.id);
   event.target.reset();
   await loadPrograms();
   toast('Programma toegevoegd');
-  showView('program-list');
+  showView('create');
 });
 
-document.addEventListener('click', async event => {
-  const button = event.target.closest('[data-delete-program]');
-  if (!button) return;
-  if (profile?.role !== 'admin') return toast('Alleen beheerders kunnen verwijderen');
-  const { error } = await supabase.from('programs').delete().eq('id', button.dataset.deleteProgram);
-  if (error) return toast(error.message);
-  await loadPrograms();
-  toast('Programma verwijderd');
-});
-
-(async () => {
-  if (!(await loadSupabase())) return;
-  supabase.auth.onAuthStateChange(() => {
-    // De auth callback wordt apart ingepland om deadlocks met Supabase te vermijden.
-    setTimeout(() => refreshUser(), 0);
-  });
-  await refreshUser();
-})();
+if (!window.supabase?.createClient) {
+  toast('Nexus kon de loginbibliotheek niet laden. Vernieuw de pagina en controleer je internetverbinding.');
+} else {
+  nexusSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  nexusSupabase.auth.onAuthStateChange(() => setTimeout(() => refreshUser(), 0));
+  refreshUser();
+}
