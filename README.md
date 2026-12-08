@@ -1,21 +1,30 @@
-# nexus
+# Nexus
 
-Nexus is een eenvoudige beheersite voor het maken en beheren van kleine programma's.
+Nexus is een programma-creatiewebsite met Supabase-login.
 
 ## Functies
 
-- Nieuwe programma's toevoegen
-- Gebruikers bekijken
-- Gebruikers blokkeren of deblokkeren
-- Beheermeldingen versturen
-- Lokale opslag in de browser
+- Gebruikers kunnen een account maken en inloggen
+- Gebruikers kunnen gedeelde programma's toevoegen
+- Alleen beheerders zien het beheergebied
+- Beheerders kunnen programma's verwijderen en gebruikers bekijken
 
-## Gebruik
+## Supabase instellen
 
-Open `index.html` in een browser, of gebruik een lokale webserver:
+1. Open de SQL-editor in Supabase
+2. Voer de volledige inhoud van `supabase.sql` uit
+3. Maak daarna jouw account aan via de Nexus-site
+4. Promoveer jouw account tot beheerder met:
 
-```bash
-python3 -m http.server 8080
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id from auth.users where email = 'JOUW_E_MAIL'
+);
 ```
+5. Log opnieuw in op Nexus
 
-Open daarna `http://localhost:8080`.
+## Publiceren
+
+GitHub Pages gebruikt de `main` branch en `/ (root)`.
